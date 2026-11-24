@@ -5,6 +5,7 @@ public class InventoryManager {
     private HashMap<String, Product> products = new HashMap<>();
     private HashMap<String, Store> stores = new HashMap<>();
     private HashMap<String, DistributionCentre> centres = new HashMap<>();
+    private RequestManager requestManager = new RequestManager();
 
     public void addProduct(Product p) { products.put(p.getCode(), p); }
     public void removeProduct(String code) { products.remove(code); }
@@ -45,5 +46,34 @@ public class InventoryManager {
             }
         }
         return result;
+    }
+
+    public RequestManager getRequestManager() { return requestManager; }
+
+    public Store getStoreById(String id) { return stores.get(id); }
+
+    public ReplenishmentRequest checkAndRequest(String storeId, String productCode,
+                                                int expectedDemand, java.time.LocalDate deadline) {
+        Store s = stores.get(storeId);
+        if (s == null || !s.isBelowMinimum(productCode)) {
+            return null;
+        }
+        int current = s.getStock(productCode);
+        int min = s.getMinLevel(productCode);
+        int quantity = (min * 2) - current;
+
+        int priority;
+        if (current == 0) {
+            priority = 1;
+        } else if (current < min / 2) {
+            priority = 2;
+        } else {
+            priority = 3;
+        }
+
+        ReplenishmentRequest r = new ReplenishmentRequest(s, productCode, quantity,
+                current, priority, expectedDemand, deadline);
+        requestManager.addRequest(r);
+        return r;
     }
 }

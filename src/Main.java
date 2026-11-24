@@ -18,5 +18,15 @@ public class Main {
         System.out.println("Dairy products:" + im.findByCategory("Dairy"));
         System.out.println("Centres with P001:" + im.findCentresWithProduct("P001").size());
         System.out.println("Below 10 at S1:" + im.findBelowThreshold("S1", 15));
+
+        im.addStore(new Store("S2", "Kingston Store"));
+        Store s2 = im.getStore("S2");
+        s2.setMinLevel("P001", 30);
+
+        im.checkAndRequest("S1", "P001", 40, java.time.LocalDate.now().plusDays(3));
+        im.checkAndRequest("S2", "P001", 60, java.time.LocalDate.now().plusDays(1));
+
+        System.out.println("Requests waiting: " + im.getRequestManager().size());
+        System.out.println("Next to process: " + im.getRequestManager().peekNext());
     }
 }

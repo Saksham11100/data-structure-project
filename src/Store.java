@@ -34,5 +34,14 @@ public class Store {
         return getStock(productCode) < getMinLevel(productCode);
     }
 
+    public boolean removeStock(String productCode, int quantity) {
+        int current = getStock(productCode);
+        if (quantity > current) {
+            return false;
+        }
+        stock.put(productCode, current - quantity);
+        return true;
+    }
+
     public HashMap<String, Integer> getMinLevels() { return minLevels; }
 }
