@@ -6,6 +6,7 @@ public class InventoryManager {
     private HashMap<String, Store> stores = new HashMap<>();
     private HashMap<String, DistributionCentre> centres = new HashMap<>();
     private RequestManager requestManager = new RequestManager();
+    private ArrayList<ReplenishmentRequest> unfulfilled = new ArrayList<>();
 
     public void addProduct(Product p) { products.put(p.getCode(), p); }
     public void removeProduct(String code) { products.remove(code); }
@@ -76,4 +77,41 @@ public class InventoryManager {
         requestManager.addRequest(r);
         return r;
     }
+
+    private DistributionCentre findBestCentre(String productCode) {
+        DistributionCentre best = null;
+        for (DistributionCentre dc : centres.values()) {
+            if (dc.getStock(productCode) > 0) {
+                if (best == null || dc.getStock(productCode) > best.getStock(productCode)) {
+                    best = dc;
+                }
+            }
+        }
+        return best;
+    }
+
+    public AllocationResult processNextRequest() {
+        ReplenishmentRequest r = requestManager.takeNext();
+        if (r == null) {
+            return null;
+        }
+
+        DistributionCentre dc = findBestCentre(r.getProductCode());
+        if (dc == null) {
+            unfulfilled.add(r);          // nothing in stock anywhere
+            return new AllocationResult(r, "none", 0);
+        }
+
+        int amount = Math.min(r.getQuantityRemaining(), dc.getStock(r.getProductCode()));
+        dc.removeStock(r.getProductCode(), amount);
+        r.getStore().addStock(r.getProductCode(), amount);
+        r.addFulfilled(amount);
+
+        if (!r.isFulfilled()) {
+            unfulfilled.add(r);          // partly met, keep for later
+        }
+        return new AllocationResult(r, dc.getName(), amount);
+    }
+
+    public ArrayList<ReplenishmentRequest> getUnfulfilled() { return unfulfilled; }
 }

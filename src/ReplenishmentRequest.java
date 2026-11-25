@@ -13,6 +13,7 @@ public class ReplenishmentRequest {
     private LocalDateTime requestedAt;
     private int expectedDemand;
     private LocalDate deadline;
+    private int quantityFulfilled = 0;
 
     public ReplenishmentRequest(Store store, String productCode, int quantityRequired,
                                 int currentStock, int priority, int expectedDemand,
@@ -37,6 +38,10 @@ public class ReplenishmentRequest {
     public LocalDateTime getRequestedAt() { return requestedAt; }
     public int getExpectedDemand() { return expectedDemand; }
     public LocalDate getDeadline() { return deadline; }
+    public int getQuantityRemaining() { return quantityRequired - quantityFulfilled; }
+    public void addFulfilled(int amount) { quantityFulfilled += amount; }
+    public boolean isFulfilled() { return quantityFulfilled >= quantityRequired; }
+
 
     @Override
     public String toString() {

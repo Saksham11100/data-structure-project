@@ -6,12 +6,12 @@ public class Main {
         im.addProduct(new Product("P002", "Bread", "Bakery", "BakeHeaven"));
 
         DistributionCentre dc1 = new DistributionCentre("DC1", "London DC");
-        dc1.addStock("P001", 450);
+        dc1.addStock("P001", 500);
         im.addCentre(dc1);
 
         Store s1 = new Store("S1", "Hounslow Store");
-        s1.addStock("P001", 10);
-        s1.setMinLevel("P001", 35);
+        s1.addStock("P001", 5);
+        s1.setMinLevel("P001", 20);
         im.addStore(s1);
 
         System.out.println(im.findProduct("P001"));
@@ -28,5 +28,12 @@ public class Main {
 
         System.out.println("Requests waiting: " + im.getRequestManager().size());
         System.out.println("Next to process: " + im.getRequestManager().peekNext());
+
+        System.out.println();
+        System.out.println("--- Allocation ---");
+        System.out.println(im.processNextRequest());
+        System.out.println(im.processNextRequest());
+        System.out.println("London DC P001 stock now: " + dc1.getStock("P001"));
+        System.out.println("Unfulfilled requests: " + im.getUnfulfilled().size());
     }
 }
