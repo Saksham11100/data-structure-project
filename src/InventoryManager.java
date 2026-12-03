@@ -166,4 +166,12 @@ public class InventoryManager {
         }
         return waiting.size();
     }
+
+    public ArrayList<AllocationResult> processAllRequests() {
+        ArrayList<AllocationResult> results = new ArrayList<>();
+        while (!requestManager.isEmpty()) {
+            results.add(processNextRequest());
+        }
+        return results;
+    }
 }
