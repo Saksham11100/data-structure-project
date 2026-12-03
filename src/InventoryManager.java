@@ -219,4 +219,28 @@ public class InventoryManager {
         }
         return total;
     }
+
+    public ArrayList<Product> rankProductsByCentreStock() {
+        return SortUtil.mergeSort(new ArrayList<>(products.values()),
+                (a, b) -> Integer.compare(getTotalCentreStock(b.getCode()),
+                        getTotalCentreStock(a.getCode())));
+    }
+
+    public ArrayList<Store> rankStoresByRequirement() {
+        HashMap<String, Integer> needed = new HashMap<>();
+        for (ReplenishmentRequest r : requestManager.getAll()) {
+            addNeed(needed, r);
+        }
+        for (ReplenishmentRequest r : unfulfilled) {
+            addNeed(needed, r);
+        }
+        return SortUtil.mergeSort(new ArrayList<>(stores.values()),
+                (a, b) -> Integer.compare(needed.getOrDefault(b.getId(), 0),
+                        needed.getOrDefault(a.getId(), 0)));
+    }
+
+    private void addNeed(HashMap<String, Integer> needed, ReplenishmentRequest r) {
+        String id = r.getStore().getId();
+        needed.put(id, needed.getOrDefault(id, 0) + r.getQuantityRemaining());
+    }
 }
