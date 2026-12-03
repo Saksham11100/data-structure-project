@@ -106,4 +106,41 @@ public class InventoryManagerTest {
         assertFalse(hounslow.removeStock("P001", 50));
         assertEquals(5, hounslow.getStock("P001"));
     }
+
+    @Test
+    void deliveryRetriesPartlyFulfilledRequest() {
+        dc.addStock("P001", 80);
+        im.checkAndRequest("S1", "P001", 40, deadline);
+        im.checkAndRequest("S2", "P001", 60, deadline);
+        im.processAllRequests();
+
+        assertEquals(1, im.getUnfulfilled().size());
+
+        int requeued = im.receiveDelivery("DC1", "P001", 100);
+        assertEquals(1, requeued);
+        im.processAllRequests();
+
+        assertEquals(0, im.getUnfulfilled().size());
+        assertEquals(40, hounslow.getStock("P001"));
+        assertEquals(85, dc.getStock("P001"));
+    }
+
+    @Test
+    void deliveryForDifferentProductDoesNotRequeue() {
+        dc.addStock("P001", 20);
+        im.checkAndRequest("S2", "P001", 60, deadline);
+        im.processAllRequests();
+
+        assertEquals(0, im.receiveDelivery("DC1", "P002", 50));
+        assertEquals(1, im.getUnfulfilled().size());
+    }
+
+    @Test
+    void cancelRemovesRequestFromQueue() {
+        ReplenishmentRequest r = im.checkAndRequest("S2", "P001", 60, deadline);
+
+        assertTrue(im.cancelRequest(r.getId()));
+        assertEquals(0, im.getRequestManager().size());
+        assertFalse(im.cancelRequest(999));
+    }
 }
