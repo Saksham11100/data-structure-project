@@ -190,4 +190,32 @@ public class InventoryManagerTest {
         ArrayList<Store> ranked = im.rankStoresByRequirement();
         assertEquals("Kingston Store", ranked.get(0).getName());
     }
+
+    @Test
+    void searchCombinesCategoryAndSupplier() {
+        assertEquals(1, im.searchProducts("Dairy", "FarmHome", null).size());
+        assertEquals(0, im.searchProducts("Dairy", "BakeHeaven", null).size());
+    }
+
+    @Test
+    void searchByNamePartIsCaseInsensitiveAndNullIgnoresCriteria() {
+        ArrayList<Product> found = im.searchProducts(null, null, "MIL");
+        assertEquals(1, found.size());
+        assertEquals("P001", found.get(0).getCode());
+        assertEquals(2, im.searchProducts(null, null, null).size());
+    }
+
+    @Test
+    void categoryBelowThresholdUsesStoreStock() {
+        assertEquals(1, im.findInCategoryBelowThreshold("Dairy", "S1", 10).size());
+        assertEquals(0, im.findInCategoryBelowThreshold("Dairy", "S1", 5).size());
+        assertEquals(1, im.findInCategoryBelowThreshold("Bakery", "S1", 10).size());
+    }
+
+    @Test
+    void centresWithAtLeastChecksQuantity() {
+        dc.addStock("P001", 50);
+        assertEquals(1, im.findCentresWithAtLeast("P001", 50).size());
+        assertEquals(0, im.findCentresWithAtLeast("P001", 51).size());
+    }
 }
