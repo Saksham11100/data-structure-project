@@ -243,4 +243,22 @@ public class InventoryManager {
         String id = r.getStore().getId();
         needed.put(id, needed.getOrDefault(id, 0) + r.getQuantityRemaining());
     }
+
+    public ArrayList<Product> searchProducts(String category, String supplier, String nameContains) {
+        ArrayList<Product> result = new ArrayList<>();
+        for (Product p : products.values()) {
+            if (category != null && !p.getCategory().equalsIgnoreCase(category)) {
+                continue;
+            }
+            if (supplier != null && !p.getSupplier().equalsIgnoreCase(supplier)) {
+                continue;
+            }
+            if (nameContains != null
+                    && !p.getName().toLowerCase().contains(nameContains.toLowerCase())) {
+                continue;
+            }
+            result.add(p);
+        }
+        return result;
+    }
 }
