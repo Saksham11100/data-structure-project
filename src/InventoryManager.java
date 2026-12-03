@@ -261,4 +261,18 @@ public class InventoryManager {
         }
         return result;
     }
+
+    public ArrayList<Product> findInCategoryBelowThreshold(String category, String storeId, int threshold) {
+        ArrayList<Product> result = new ArrayList<>();
+        Store s = stores.get(storeId);
+        if (s == null) {
+            return result;
+        }
+        for (Product p : findByCategory(category)) {
+            if (s.getStock(p.getCode()) < threshold) {
+                result.add(p);
+            }
+        }
+        return result;
+    }
 }
