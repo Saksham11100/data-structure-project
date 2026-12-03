@@ -8,14 +8,33 @@ public class InventoryManager {
     private RequestManager requestManager = new RequestManager();
     private ArrayList<ReplenishmentRequest> unfulfilled = new ArrayList<>();
 
-    public void addProduct(Product p) { products.put(p.getCode(), p); }
-    public void removeProduct(String code) { products.remove(code); }
-    public void addStore(Store s) { stores.put(s.getId(), s); }
-    public void removeStore(String id) { stores.remove(id); }
-    public void addCentre(DistributionCentre dc) { centres.put(dc.getId(), dc); }
+    public void addProduct(Product p) {
+        products.put(p.getCode(), p);
+    }
 
-    public Product findProduct(String code) { return products.get(code); }
-    public Store getStore(String id) { return stores.get(id); }
+    public void removeProduct(String code) {
+        products.remove(code);
+    }
+
+    public void addStore(Store s) {
+        stores.put(s.getId(), s);
+    }
+
+    public void removeStore(String id) {
+        stores.remove(id);
+    }
+
+    public void addCentre(DistributionCentre dc) {
+        centres.put(dc.getId(), dc);
+    }
+
+    public Product findProduct(String code) {
+        return products.get(code);
+    }
+
+    public Store getStore(String id) {
+        return stores.get(id);
+    }
 
     public ArrayList<Product> findByCategory(String category) {
         ArrayList<Product> result = new ArrayList<>();
@@ -49,9 +68,13 @@ public class InventoryManager {
         return result;
     }
 
-    public RequestManager getRequestManager() { return requestManager; }
+    public RequestManager getRequestManager() {
+        return requestManager;
+    }
 
-    public Store getStoreById(String id) { return stores.get(id); }
+    public Store getStoreById(String id) {
+        return stores.get(id);
+    }
 
     public ReplenishmentRequest checkAndRequest(String storeId, String productCode,
                                                 int expectedDemand, java.time.LocalDate deadline) {
@@ -98,7 +121,7 @@ public class InventoryManager {
 
         DistributionCentre dc = findBestCentre(r.getProductCode());
         if (dc == null) {
-            unfulfilled.add(r);          // nothing in stock anywhere
+            unfulfilled.add(r);
             return new AllocationResult(r, "none", 0);
         }
 
@@ -108,10 +131,39 @@ public class InventoryManager {
         r.addFulfilled(amount);
 
         if (!r.isFulfilled()) {
-            unfulfilled.add(r);          // partly met, keep for later
+            unfulfilled.add(r);
         }
         return new AllocationResult(r, dc.getName(), amount);
     }
 
-    public ArrayList<ReplenishmentRequest> getUnfulfilled() { return unfulfilled; }
+    public ArrayList<ReplenishmentRequest> getUnfulfilled() {
+        return unfulfilled;
+    }
+
+    public DistributionCentre getCentre(String id) {
+        return centres.get(id);
+    }
+
+    public int receiveDelivery(String centreId, String productCode, int quantity) {
+        DistributionCentre dc = centres.get(centreId);
+        if (dc == null || quantity <= 0) {
+            return 0;
+        }
+        dc.addStock(productCode, quantity);
+        return requeueUnfulfilled(productCode);
+    }
+
+    private int requeueUnfulfilled(String productCode) {
+        ArrayList<ReplenishmentRequest> waiting = new ArrayList<>();
+        for (ReplenishmentRequest r : unfulfilled) {
+            if (r.getProductCode().equals(productCode)) {
+                waiting.add(r);
+            }
+        }
+        unfulfilled.removeAll(waiting);
+        for (ReplenishmentRequest r : waiting) {
+            requestManager.addRequest(r);
+        }
+        return waiting.size();
+    }
 }
