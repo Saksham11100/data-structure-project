@@ -19,4 +19,14 @@ public class RequestManager {
     public boolean isEmpty() { return queue.isEmpty(); }
 
     public ArrayList<ReplenishmentRequest> getAll() { return new ArrayList<>(queue); }
+
+    public boolean cancel(int requestId) {
+        for (ReplenishmentRequest r : queue) {
+            if (r.getId() == requestId) {
+                queue.remove(r);
+                return true;
+            }
+        }
+        return false;
+    }
 }
