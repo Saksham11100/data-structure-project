@@ -1,5 +1,8 @@
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 import java.time.LocalDate;
 
@@ -142,5 +145,49 @@ public class InventoryManagerTest {
         assertTrue(im.cancelRequest(r.getId()));
         assertEquals(0, im.getRequestManager().size());
         assertFalse(im.cancelRequest(999));
+    }
+
+    @Test
+    void mergeSortOrdersNumbersAscending() {
+        ArrayList<Integer> data = new ArrayList<>(List.of(5, 2, 9, 1, 5, 6));
+        ArrayList<Integer> sorted = SortUtil.mergeSort(data, Comparator.naturalOrder());
+        assertEquals(List.of(1, 2, 5, 5, 6, 9), sorted);
+    }
+
+    @Test
+    void mergeSortHandlesEmptyList() {
+        ArrayList<Integer> sorted = SortUtil.mergeSort(new ArrayList<Integer>(), Comparator.naturalOrder());
+        assertEquals(0, sorted.size());
+    }
+
+    @Test
+    void insertionSortGivesSameResultAsMergeSort() {
+        ArrayList<Integer> data = new ArrayList<>(List.of(8, 3, 7, 3, 1, 9, 2));
+        assertEquals(SortUtil.mergeSort(data, Comparator.naturalOrder()),
+                SortUtil.insertionSort(data, Comparator.naturalOrder()));
+    }
+
+    @Test
+    void binarySearchFindsProductsByCode() {
+        ArrayList<Product> sorted = im.getProductsSortedByCode();
+        assertEquals("Bread", im.findProductBinary(sorted, "P002").getName());
+        assertNull(im.findProductBinary(sorted, "P999"));
+    }
+
+    @Test
+    void productsAreRankedByCentreStock() {
+        dc.addStock("P001", 100);
+        dc.addStock("P002", 300);
+        ArrayList<Product> ranked = im.rankProductsByCentreStock();
+        assertEquals("P002", ranked.get(0).getCode());
+        assertEquals("P001", ranked.get(1).getCode());
+    }
+
+    @Test
+    void storesAreRankedByOutstandingRequirement() {
+        im.checkAndRequest("S1", "P001", 40, deadline);
+        im.checkAndRequest("S2", "P001", 60, deadline);
+        ArrayList<Store> ranked = im.rankStoresByRequirement();
+        assertEquals("Kingston Store", ranked.get(0).getName());
     }
 }
