@@ -42,6 +42,7 @@ Data structures and algorithms:
 Current status:
 Basic requirements implemented (stock representation, replenishment
 requests, searches, simple allocation, inventory updates).
+
 ......
 
 By: Saksham Gurung (2506241)
