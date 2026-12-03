@@ -174,4 +174,17 @@ public class InventoryManager {
         }
         return results;
     }
+
+    public boolean cancelRequest(int requestId) {
+        if (requestManager.cancel(requestId)) {
+            return true;
+        }
+        for (int i = 0; i < unfulfilled.size(); i++) {
+            if (unfulfilled.get(i).getId() == requestId) {
+                unfulfilled.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
 }
