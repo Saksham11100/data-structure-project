@@ -1,5 +1,6 @@
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Comparator;
 
 public class InventoryManager {
     private HashMap<String, Product> products = new HashMap<>();
@@ -186,5 +187,36 @@ public class InventoryManager {
             }
         }
         return false;
+    }
+
+    public ArrayList<Product> getProductsSortedByCode() {
+        return SortUtil.mergeSort(new ArrayList<>(products.values()),
+                Comparator.comparing(Product::getCode));
+    }
+
+    public Product findProductBinary(ArrayList<Product> sortedByCode, String code) {
+        int low = 0;
+        int high = sortedByCode.size() - 1;
+        while (low <= high) {
+            int mid = low + (high - low) / 2;
+            int c = sortedByCode.get(mid).getCode().compareTo(code);
+            if (c == 0) {
+                return sortedByCode.get(mid);
+            }
+            if (c < 0) {
+                low = mid + 1;
+            } else {
+                high = mid - 1;
+            }
+        }
+        return null;
+    }
+
+    public int getTotalCentreStock(String productCode) {
+        int total = 0;
+        for (DistributionCentre dc : centres.values()) {
+            total += dc.getStock(productCode);
+        }
+        return total;
     }
 }
