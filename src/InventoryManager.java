@@ -275,4 +275,14 @@ public class InventoryManager {
         }
         return result;
     }
+
+    public ArrayList<DistributionCentre> findCentresWithAtLeast(String productCode, int minQuantity) {
+        ArrayList<DistributionCentre> result = new ArrayList<>();
+        for (DistributionCentre dc : centres.values()) {
+            if (dc.getStock(productCode) >= minQuantity) {
+                result.add(dc);
+            }
+        }
+        return result;
+    }
 }
