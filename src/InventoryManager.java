@@ -285,4 +285,17 @@ public class InventoryManager {
         }
         return result;
     }
+
+    public ArrayList<Store> findStoresWithShortages() {
+        ArrayList<Store> result = new ArrayList<>();
+        for (Store s : stores.values()) {
+            for (String code : s.getMinLevels().keySet()) {
+                if (s.isBelowMinimum(code)) {
+                    result.add(s);
+                    break;
+                }
+            }
+        }
+        return result;
+    }
 }
