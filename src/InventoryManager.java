@@ -298,4 +298,22 @@ public class InventoryManager {
         }
         return result;
     }
+
+    public int discontinueProduct(String productCode) {
+        products.remove(productCode);
+        int cancelled = 0;
+        for (ReplenishmentRequest r : requestManager.getAll()) {
+            if (r.getProductCode().equals(productCode)) {
+                requestManager.cancel(r.getId());
+                cancelled++;
+            }
+        }
+        for (int i = unfulfilled.size() - 1; i >= 0; i--) {
+            if (unfulfilled.get(i).getProductCode().equals(productCode)) {
+                unfulfilled.remove(i);
+                cancelled++;
+            }
+        }
+        return cancelled;
+    }
 }
