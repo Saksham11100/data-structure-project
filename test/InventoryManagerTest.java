@@ -218,4 +218,21 @@ public class InventoryManagerTest {
         assertEquals(1, im.findCentresWithAtLeast("P001", 50).size());
         assertEquals(0, im.findCentresWithAtLeast("P001", 51).size());
     }
+
+    @Test
+    void storesWithShortagesAreFound() {
+        assertEquals(2, im.findStoresWithShortages().size());   // 5 < 20 and 0 < 30
+        hounslow.addStock("P001", 100);
+        ArrayList<Store> shortages = im.findStoresWithShortages();
+        assertEquals(1, shortages.size());
+        assertEquals("Kingston Store", shortages.get(0).getName());
+    }
+
+    @Test
+    void discontinuingProductCancelsItsRequests() {
+        im.checkAndRequest("S2", "P001", 60, deadline);
+        assertEquals(1, im.discontinueProduct("P001"));
+        assertNull(im.findProduct("P001"));
+        assertEquals(0, im.getRequestManager().size());
+    }
 }
