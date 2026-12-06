@@ -90,4 +90,40 @@ requests    PriorityQueue   indexed heap
    32000             9.84           2.41
 
 Observations
-- Every strategy allocated exactly the stock
+Every strategy allocated exactly the stock available ("used" equals the
+  centre's stock in every row).
+- Allocation time: from 5,000 to 20,000 requests each strategy roughly
+  doubled when n doubled, which fits O(n log n). All three took about
+  7-11 ms at 20,000 requests, so speed does not separate them. Rows below
+  2,000 requests are partly noise from JIT compilation and garbage
+  collection.
+- Greedy protects urgent stores best (urgent fill 91% / 100% / 100%) but
+  always leaves some requests with nothing (lowest fill 0%). Even at 90%
+  stock, 92 of 1000 requests received nothing.
+- Proportional is the fairest (Jain 0.960-0.999) but its urgent fill only
+  tracks the stock level (31% / 61% / 91%). Its lowest fill is below the
+  overall fraction because rounding down hits the smallest requests.
+- Weighted score sits between them. At 90% stock it matches greedy's 100%
+  urgent fill while giving every request at least 35%. At 30% stock its
+  urgent fill is only 39% against greedy's 91%.
+- Weight sensitivity: changing the priority weight from 0.05 to 0.80
+  moved the most urgent store's share very little (50% to 52% at 250
+  units, 99% to 100% at 500 units) and Jain fell only from 0.885 to 0.853.
+  In this scenario the urgent store is also first on deadline and shortage,
+  so the other criteria already favour it.
+- Cancelling: the PriorityQueue grew about 3.7x and 3.9x per doubling of n
+  over the last two sizes (O(n^2) overall when 10% of n requests are
+  cancelled at O(n) each). The indexed heap grew about 2.9x and 2.4x. At
+  32,000 requests the indexed heap was about 4x faster. At 4,000 requests
+  the two were level, so the break-even is in that region. The 1,000 and
+  2,000 rows are noise.
+- Fairness, sensitivity and cancel results are identical across repeated
+  runs because they do not depend on timing. Only the millisecond figures
+  vary.
+
+Limitations
+- One product and one centre, with uniform random requests.
+- The weighted score's weights were chosen by hand and the sensitivity test
+  used one scenario in which the criteria agree.
+- Timings come from a single laptop and vary between runs.
+- Memory use was not measured.
