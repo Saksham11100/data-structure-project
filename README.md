@@ -6,7 +6,8 @@ stock to stores based on request priority.
 
 Development environment:
 IDE: IntelliJ IDEA
-Language: Java SE 21+ 
+Language: Java SE 21+
+JDK: Oracle OpenJDK 26.0.1
 Version control: Git and GitHub
 
 Other tools:
@@ -40,8 +41,7 @@ Data structures and algorithms:
 3. Greedy allocation: highest priority first, from the centre with most stock
 
 Current status:
-Basic requirements implemented (stock representation, replenishment
-requests, searches, simple allocation, inventory updates).
+Basic and 50-59 band requirements implemented, with JUnit tests.
 
 ......
 
