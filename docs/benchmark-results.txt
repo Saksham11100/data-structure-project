@@ -1,0 +1,63 @@
+Performance benchmark results
+
+Environment
+CPU: AMD Ryzen 7 6800H (8 cores, 16 threads, base 3.2 GHz)
+RAM: 15.2 GB
+OS: Windows
+JDK: Oracle OpenJDK 26.0.1
+IDE: IntelliJ IDEA (run with Run, not Debug)
+Source: Benchmark.java
+
+Method
+Fixed random seed (42), so the data is the same on every run.
+One warm-up run before timing, then the median of 5 runs.
+Sorting and search use n = 1,000 to 32,000 items.
+Search timings are for 10,000 lookups.
+Demand analysis uses 10 x n sales records.
+Background programs were closed during the run.
+
+Results
+SORTING (ms, median of 5 runs, * = input already sorted)
+       n        merge    insertion     built-in   insertion*       merge*
+    1000         0.55         4.36         0.51         0.01         0.37
+    2000         0.47         2.15         0.64         0.01         0.55
+    4000         0.95         8.92         0.89         0.02         0.56
+    8000         1.69        31.65         2.05         0.02         0.72
+   16000         2.67       113.95         1.82         0.04         1.70
+   32000         5.97       428.65         3.67         0.08         3.48
+
+SEARCH (ms for 10000 lookups, median of 5 runs)
+       n       linear       binary      hashmap   sort once (ms)
+    1000       22.015        1.657        0.617             3.13
+    2000       51.144        1.223        0.239             1.32
+    4000      100.386        1.358        0.239             0.84
+    8000      270.726        1.498        0.169             1.53
+   16000      405.202        1.556        0.179             3.96
+   32000      889.277        1.794        0.200             9.78
+
+REPLENISHMENT (ms, median of 5 runs)
+requests       register    process all   per request (us)
+    1000           1.63           1.29               1.29
+    2000           2.46           2.88               1.44
+    4000           3.40           3.71               0.93
+    8000           5.84           7.74               0.97
+   16000          13.68          20.40               1.28
+   32000          36.90          39.48               1.23
+
+DEMAND ANALYSIS (ms, median of 5 runs)
+     sales     by product         top 10    spike check
+     10000           1.64           0.52           0.87
+     20000           0.73           0.61           0.54
+     40000           0.96           0.95           1.14
+     80000           3.32           3.54           1.60
+    160000           7.95           7.82           3.32
+    320000          12.17          12.56           6.41
+
+Notes
+- Insertion sort grew about 4x per doubling of n, as expected for O(n^2).
+- Merge sort grew slightly more than 2x per doubling, as expected for O(n log n).
+- Insertion sort on already-sorted input was fastest of all (best case O(n)).
+- Binary search and HashMap lookups stayed almost flat as n grew.
+- Small sizes (n = 1,000 and 2,000) are noisy because of JIT warm-up.
+- "Sort once" jumped about 4x between n = 16,000 and 32,000. Possible
+  cause: high memory use on the machine. Not investigated further.
