@@ -4,12 +4,11 @@ import java.util.ArrayList;
 import java.util.HashMap;
 
 public class WeightedScoreStrategy implements AllocationStrategy {
-    private static final double W_PRIORITY = 0.35;
-    private static final double W_DEADLINE = 0.25;
-    private static final double W_DEMAND = 0.15;
-    private static final double W_HISTORY = 0.10;
-    private static final double W_SHORTAGE = 0.15;
-
+    private final double wPriority;
+    private final double wDeadline;
+    private final double wDemand;
+    private final double wHistory;
+    private final double wShortage;
     private final HashMap<String, Integer> historicalDemand;
 
     public WeightedScoreStrategy() {
@@ -17,7 +16,17 @@ public class WeightedScoreStrategy implements AllocationStrategy {
     }
 
     public WeightedScoreStrategy(HashMap<String, Integer> historicalDemand) {
+        this(historicalDemand, 0.35, 0.25, 0.15, 0.10, 0.15);
+    }
+
+    public WeightedScoreStrategy(HashMap<String, Integer> historicalDemand, double wPriority,
+                                 double wDeadline, double wDemand, double wHistory, double wShortage) {
         this.historicalDemand = historicalDemand;
+        this.wPriority = wPriority;
+        this.wDeadline = wDeadline;
+        this.wDemand = wDemand;
+        this.wHistory = wHistory;
+        this.wShortage = wShortage;
     }
 
     @Override
@@ -44,8 +53,8 @@ public class WeightedScoreStrategy implements AllocationStrategy {
             int denominator = r.getCurrentStock() + r.getQuantityRemaining();
             double shortagePart = denominator == 0 ? 0 : (double) r.getQuantityRemaining() / denominator;
 
-            scores[i] = W_PRIORITY * priorityPart + W_DEADLINE * deadlinePart
-                    + W_DEMAND * demandPart + W_HISTORY * historyPart + W_SHORTAGE * shortagePart;
+            scores[i] = wPriority * priorityPart + wDeadline * deadlinePart
+                    + wDemand * demandPart + wHistory * historyPart + wShortage * shortagePart;
         }
         return scores;
     }
