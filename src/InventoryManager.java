@@ -316,4 +316,54 @@ public class InventoryManager {
         }
         return cancelled;
     }
+
+    private String takeFromCentres(String productCode, int amount) {
+        String source = null;
+        int left = amount;
+        while (left > 0) {
+            DistributionCentre dc = findBestCentre(productCode);
+            if (dc == null) {
+                break;
+            }
+            int take = Math.min(left, dc.getStock(productCode));
+            dc.removeStock(productCode, take);
+            left -= take;
+            if (source == null) {
+                source = dc.getName();
+            } else if (!source.equals(dc.getName())) {
+                source = "several centres";
+            }
+        }
+        return source == null ? "none" : source;
+    }
+
+    public ArrayList<AllocationResult> allocateBatch(String productCode, AllocationStrategy strategy) {
+        ArrayList<ReplenishmentRequest> batch = new ArrayList<>();
+        for (ReplenishmentRequest r : requestManager.getAll()) {
+            if (r.getProductCode().equals(productCode)) {
+                batch.add(r);
+                requestManager.cancel(r.getId());
+            }
+        }
+        ArrayList<AllocationResult> results = new ArrayList<>();
+        if (batch.isEmpty()) {
+            return results;
+        }
+
+        int[] amounts = strategy.allocate(batch, getTotalCentreStock(productCode));
+        for (int i = 0; i < batch.size(); i++) {
+            ReplenishmentRequest r = batch.get(i);
+            String source = "none";
+            if (amounts[i] > 0) {
+                source = takeFromCentres(productCode, amounts[i]);
+                r.getStore().addStock(productCode, amounts[i]);
+                r.addFulfilled(amounts[i]);
+            }
+            if (!r.isFulfilled()) {
+                unfulfilled.add(r);
+            }
+            results.add(new AllocationResult(r, source, amounts[i]));
+        }
+        return results;
+    }
 }
