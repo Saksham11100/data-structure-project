@@ -1,0 +1,93 @@
+Allocation strategy benchmark results
+
+Environment
+CPU: AMD Ryzen 7 6800H (8 cores, 16 threads, base 3.2 GHz)
+RAM: 15.2 GB
+OS: Windows
+JDK: Oracle OpenJDK 26.0.1
+IDE: IntelliJ IDEA (run with Run, not Debug)
+
+Method
+Fixed random seed (42), so the data is identical on every run.
+Timings: one warm-up run, then the median of 11 runs.
+Requests are random: 10-200 units wanted, priority 1-3, deadline 1-14
+days, 0-59 units already in stock, expected demand 10-200.
+
+Sections
+1. Allocation time: one product, centre stock set to 60% of total demand.
+2. Fairness: 1000 requests, centre stock at 30%, 60% and 90% of demand.
+   urgent fill  = share of priority-1 demand that was met
+   fully met    = requests receiving everything they asked for
+   lowest fill  = smallest share of its request any store received
+   Jain         = Jain's fairness index over fill ratios
+                  (1.0 = everyone gets the same share, 1/n = one gets all)
+3. Weight sensitivity: the five-store example from the brief (750 units
+   wanted). The priority weight is varied and the other weights are
+   scaled to keep their ratios. No historical demand was supplied, so
+   that term contributed nothing.
+4. Cancelling: 10% of queued requests removed at random, comparing the
+   built-in PriorityQueue (O(n) remove) with the indexed heap.
+
+Results
+ALLOCATION TIME (ms to split stock between n requests, median of 11 runs)
+requests       greedy   proportional     weighted
+     100         0.07           0.05         0.30
+     200         0.08           0.06         0.09
+     500         0.16           0.14         0.24
+    1000         0.22           0.23         0.42
+    2000         0.70           0.57         0.56
+    5000         1.56           1.51         1.47
+   10000         3.99           3.83         3.38
+   20000         8.76          10.50         7.40
+
+FAIRNESS (1000 requests; centre stock as a share of total demand)
+
+Centre holds 30989 units (30% of demand)
+Strategy                 used  urgent fill  fully met  lowest fill     Jain
+Greedy by priority      30989          91%        303           0%    0.304
+Proportional share      30989          31%          7          20%    0.960
+Weighted score          30989          39%          9           8%    0.898
+
+Centre holds 61978 units (60% of demand)
+Strategy                 used  urgent fill  fully met  lowest fill     Jain
+Greedy by priority      61978         100%        594           0%    0.595
+Proportional share      61978          61%         14          50%    0.993
+Weighted score          61978          76%         30          23%    0.936
+
+Centre holds 92967 units (90% of demand)
+Strategy                 used  urgent fill  fully met  lowest fill     Jain
+Greedy by priority      92967         100%        908           0%    0.909
+Proportional share      92967          91%         52          80%    0.999
+Weighted score          92967         100%        705          35%    0.961
+
+WEIGHT SENSITIVITY (five stores, 750 units wanted; other weights keep their ratios)
+
+Centre holds 500 units
+ priority weight    S1    S2    S3    S4    S5   S1 fill     Jain
+            0.05   197   108    92    68    35       99%    0.889
+            0.20   199   107    94    65    35      100%    0.883
+            0.35   200   108    96    61    35      100%    0.877
+            0.50   200   109    98    59    34      100%    0.871
+            0.65   200   110   100    56    34      100%    0.867
+            0.80   200   111   101    54    34      100%    0.863
+
+Centre holds 250 units
+ priority weight    S1    S2    S3    S4    S5   S1 fill     Jain
+            0.05    99    54    46    34    17       50%    0.885
+            0.20   101    53    47    32    17       51%    0.875
+            0.35   102    53    48    30    17       51%    0.868
+            0.50   103    52    49    29    17       52%    0.862
+            0.65   103    52    50    28    17       52%    0.859
+            0.80   104    52    50    27    17       52%    0.853
+
+CANCELLING 10% OF QUEUED REQUESTS (ms, median of 11 runs)
+requests    PriorityQueue   indexed heap
+    1000             0.28           0.07
+    2000             0.08           0.10
+    4000             0.22           0.21
+    8000             0.69           0.35
+   16000             2.54           1.01
+   32000             9.84           2.41
+
+Observations
+- Every strategy allocated exactly the stock
