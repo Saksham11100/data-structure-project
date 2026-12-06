@@ -1,12 +1,13 @@
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.PriorityQueue;
 
 public class RequestManager {
-    private PriorityQueue<ReplenishmentRequest> queue = new PriorityQueue<>(
+    public static final Comparator<ReplenishmentRequest> ORDER =
             Comparator.comparingInt(ReplenishmentRequest::getPriority)
                     .thenComparing(ReplenishmentRequest::getDeadline)
-                    .thenComparing(ReplenishmentRequest::getRequestedAt));
+                    .thenComparing(ReplenishmentRequest::getRequestedAt);
+
+    private final IndexedRequestQueue queue = new IndexedRequestQueue(ORDER);
 
     public void addRequest(ReplenishmentRequest r) { queue.add(r); }
 
@@ -18,15 +19,7 @@ public class RequestManager {
 
     public boolean isEmpty() { return queue.isEmpty(); }
 
-    public ArrayList<ReplenishmentRequest> getAll() { return new ArrayList<>(queue); }
+    public ArrayList<ReplenishmentRequest> getAll() { return queue.toList(); }
 
-    public boolean cancel(int requestId) {
-        for (ReplenishmentRequest r : queue) {
-            if (r.getId() == requestId) {
-                queue.remove(r);
-                return true;
-            }
-        }
-        return false;
-    }
+    public boolean cancel(int requestId) { return queue.remove(requestId); }
 }
