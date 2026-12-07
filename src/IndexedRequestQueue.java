@@ -103,4 +103,20 @@ public class IndexedRequestQueue {
         position.put(y.getId(), a);
         position.put(x.getId(), b);
     }
+
+    public ReplenishmentRequest get(int requestId) {
+        Integer i = position.get(requestId);
+        return i == null ? null : heap.get(i);
+    }
+
+    public boolean update(int requestId) {
+        Integer i = position.get(requestId);
+        if (i == null) {
+            return false;
+        }
+        ReplenishmentRequest r = heap.get(i);
+        siftDown(i);
+        siftUp(position.get(r.getId()));
+        return true;
+    }
 }

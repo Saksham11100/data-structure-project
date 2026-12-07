@@ -22,4 +22,13 @@ public class RequestManager {
     public ArrayList<ReplenishmentRequest> getAll() { return queue.toList(); }
 
     public boolean cancel(int requestId) { return queue.remove(requestId); }
+
+    public boolean changePriority(int requestId, int newPriority) {
+        ReplenishmentRequest r = queue.get(requestId);
+        if (r == null) {
+            return false;
+        }
+        r.setPriority(newPriority);
+        return queue.update(requestId);
+    }
 }

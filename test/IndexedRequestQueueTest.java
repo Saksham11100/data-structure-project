@@ -102,4 +102,41 @@ public class IndexedRequestQueueTest {
         assertEquals(350, q.size());
         assertPollsInOrder(q, 350);
     }
+
+    @Test
+    void updateMovesARequestWhenItsPriorityChanges() {
+        IndexedRequestQueue q = newQueue();
+        ReplenishmentRequest a = req(1, 1);
+        ReplenishmentRequest b = req(2, 2);
+        ReplenishmentRequest c = req(3, 3);
+        q.add(a);
+        q.add(b);
+        q.add(c);
+
+        c.setPriority(1);
+        assertTrue(q.update(c.getId()));
+
+        assertSame(a, q.poll());
+        assertSame(c, q.poll());
+        assertSame(b, q.poll());
+        assertFalse(q.update(99999));
+    }
+
+    @Test
+    void randomPriorityChangesKeepTheQueueOrdered() {
+        Random rnd = new Random(11);
+        IndexedRequestQueue q = newQueue();
+        ArrayList<ReplenishmentRequest> all = new ArrayList<>();
+        for (int i = 0; i < 300; i++) {
+            ReplenishmentRequest r = req(1 + rnd.nextInt(3), rnd.nextInt(30));
+            all.add(r);
+            q.add(r);
+        }
+        for (int i = 0; i < 200; i++) {
+            ReplenishmentRequest r = all.get(rnd.nextInt(all.size()));
+            r.setPriority(1 + rnd.nextInt(3));
+            assertTrue(q.update(r.getId()));
+        }
+        assertPollsInOrder(q, 300);
+    }
 }

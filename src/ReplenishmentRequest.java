@@ -41,6 +41,7 @@ public class ReplenishmentRequest {
     public int getQuantityRemaining() { return quantityRequired - quantityFulfilled; }
     public void addFulfilled(int amount) { quantityFulfilled += amount; }
     public boolean isFulfilled() { return quantityFulfilled >= quantityRequired; }
+    public void setPriority(int priority) { this.priority = priority; }
 
 
     @Override
