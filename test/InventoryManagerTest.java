@@ -221,7 +221,7 @@ public class InventoryManagerTest {
 
     @Test
     void storesWithShortagesAreFound() {
-        assertEquals(2, im.findStoresWithShortages().size());   // 5 < 20 and 0 < 30
+        assertEquals(2, im.findStoresWithShortages().size());
         hounslow.addStock("P001", 100);
         ArrayList<Store> shortages = im.findStoresWithShortages();
         assertEquals(1, shortages.size());
@@ -234,5 +234,44 @@ public class InventoryManagerTest {
         assertEquals(1, im.discontinueProduct("P001"));
         assertNull(im.findProduct("P001"));
         assertEquals(0, im.getRequestManager().size());
+    }
+
+    @Test
+    void changingPriorityReordersTheQueue() {
+        im.checkAndRequest("S1", "P001", 40, deadline);
+        ReplenishmentRequest k = im.checkAndRequest("S2", "P001", 60, deadline);
+        assertEquals("Kingston Store", im.getRequestManager().peekNext().getStore().getName());
+
+        assertTrue(im.getRequestManager().changePriority(k.getId(), 3));
+        assertEquals("Hounslow Store", im.getRequestManager().peekNext().getStore().getName());
+        assertFalse(im.getRequestManager().changePriority(99999, 1));
+    }
+
+    @Test
+    void escalationRaisesRequestsWithNearDeadlines() {
+        im.checkAndRequest("S1", "P001", 40, LocalDate.now().plusDays(1));
+        im.checkAndRequest("S2", "P001", 60, LocalDate.now().plusDays(10));
+        assertEquals("Kingston Store", im.getRequestManager().peekNext().getStore().getName());
+
+        int changed = im.escalateByDeadline(LocalDate.now(), 2);
+
+        assertEquals(1, changed);
+        assertEquals("Hounslow Store", im.getRequestManager().peekNext().getStore().getName());
+    }
+
+    @Test
+    void demandSpikeRaisesPendingRequestsForThatProduct() {
+        DemandAnalyser da = new DemandAnalyser();
+        LocalDate today = LocalDate.now();
+        da.recordSale(new SaleRecord("S1", "P001", 10, today.minusDays(2)));
+        da.recordSale(new SaleRecord("S1", "P001", 12, today.minusDays(1)));
+        da.recordSale(new SaleRecord("S1", "P001", 60, today));
+
+        ReplenishmentRequest r = im.checkAndRequest("S1", "P001", 40, deadline);
+        assertEquals(2, r.getPriority());
+
+        assertEquals(1, im.escalateForDemandSpikes(da, 1.5));
+        assertEquals(1, r.getPriority());
+        assertEquals(0, im.escalateForDemandSpikes(da, 1.5));
     }
 }

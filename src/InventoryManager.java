@@ -366,4 +366,30 @@ public class InventoryManager {
         }
         return results;
     }
+
+    public int escalateByDeadline(java.time.LocalDate today, int daysAhead) {
+        int changed = 0;
+        for (ReplenishmentRequest r : requestManager.getAll()) {     // getAll() is a copy
+            long daysLeft = java.time.temporal.ChronoUnit.DAYS.between(today, r.getDeadline());
+            if (daysLeft <= daysAhead && r.getPriority() > 1) {
+                requestManager.changePriority(r.getId(), r.getPriority() - 1);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
+    public int escalateForDemandSpikes(DemandAnalyser analyser, double factor) {
+        HashMap<String, Boolean> spiking = new HashMap<>();          // one spike check per product
+        int changed = 0;
+        for (ReplenishmentRequest r : requestManager.getAll()) {
+            boolean spike = spiking.computeIfAbsent(r.getProductCode(),
+                    code -> analyser.hasDemandSpike(code, factor));
+            if (spike && r.getPriority() > 1) {
+                requestManager.changePriority(r.getId(), r.getPriority() - 1);
+                changed++;
+            }
+        }
+        return changed;
+    }
 }
