@@ -24,6 +24,9 @@ Weighted score: stock is shared in proportion to score x quantity needed,
   to the highest-scoring requests. The weights are my own choice and have
   not been tuned. No historical demand was supplied in this run, so that
   term contributed nothing.
+ Reserved for urgent: 60% of the stock is shared among priority-1 requests
+ by score, then everything left is shared by weighted score
+
 
 Results
 Centre holds 500 units, stores want 750
@@ -31,23 +34,27 @@ Strategy               S1   S2   S3   S4   S5
 Greedy by priority    200  150  150    0    0 | total 500 | fully met 3 | lowest fill 0%
 Proportional share    134  100  100  100   66 | total 500 | fully met 0 | lowest fill 66%
 Weighted score        200  108   96   61   35 | total 500 | fully met 1 | lowest fill 35%
+Reserved for urgent   200  108   96   61   35 | total 500 | fully met 1 | lowest fill 35%
 
 Centre holds 250 units, stores want 750
 Strategy               S1   S2   S3   S4   S5
 Greedy by priority    200   50    0    0    0 | total 250 | fully met 1 | lowest fill 0%
 Proportional share     67   50   50   50   33 | total 250 | fully met 0 | lowest fill 33%
 Weighted score        102   53   48   30   17 | total 250 | fully met 0 | lowest fill 17%
+Reserved for urgent   166   30   27   17   10 | total 250 | fully met 0 | lowest fill 10%
 
 Share of each request met
 Centre 500   S1    S2    S3    S4    S5
 Greedy       100%  100%  100%  0%    0%
 Proportional 67%   67%   67%   67%   66%
 Weighted     100%  72%   64%   41%   35%
+Reserved     100%  72%   64%   41%   35%
 
 Centre 250   S1    S2    S3    S4    S5
 Greedy       100%  33%   0%    0%    0%
 Proportional 34%   33%   33%   33%   33%
 Weighted     51%   35%   32%   20%   17%
+Reserved     83%   20%   18%   11%   10%
 
 Observations
 - Every strategy allocates exactly the stock available and never gives a
@@ -62,6 +69,8 @@ Observations
   17%, less than proportional. The weights spread the stock thinly when
   it is scarce.
 - Which strategy is best depends on what is being optimised
+- Larger experiments with 1000 requests, fairness measures and a sweep
+  of the reserve share are in strategy-benchmark-results.txt.
 
 Limitations
 - One scenario, five stores and one product.
