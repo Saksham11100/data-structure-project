@@ -20,6 +20,7 @@ public class StrategyBenchmark {
         weightSensitivity();
         System.out.println();
         cancelBenchmark();
+        reprioritiseBenchmark();
     }
 
     private static AllocationStrategy[] strategies() {
@@ -172,6 +173,58 @@ public class StrategyBenchmark {
             Arrays.sort(javaTimes);
             Arrays.sort(indexedTimes);
             System.out.printf("%8d %16.2f %14.2f%n", n, javaTimes[RUNS / 2], indexedTimes[RUNS / 2]);
+            System.out.println();
+        }
+    }
+
+    private static void reprioritiseBenchmark() {
+        System.out.println("RE-PRIORITISING 10% OF QUEUED REQUESTS (ms, median of " + RUNS + " runs)");
+        System.out.printf("%8s %26s %14s%n", "requests", "PriorityQueue remove+add", "indexed update");
+        for (int n : new int[]{1000, 2000, 4000, 8000, 16000, 32000}) {
+            ArrayList<Integer> picks = new ArrayList<>();
+            for (int i = 0; i < n; i++) {
+                picks.add(i);
+            }
+            Collections.shuffle(picks, new Random(1));
+            List<Integer> chosen = picks.subList(0, n / 10);
+
+            double[] javaTimes = new double[RUNS];
+            double[] indexedTimes = new double[RUNS];
+            for (int r = -1; r < RUNS; r++) {
+                ArrayList<ReplenishmentRequest> listA = makeRequests(n, 42);
+                ArrayList<ReplenishmentRequest> listB = makeRequests(n, 42);
+                PriorityQueue<ReplenishmentRequest> pq = new PriorityQueue<>(RequestManager.ORDER);
+                IndexedRequestQueue iq = new IndexedRequestQueue(RequestManager.ORDER);
+                for (ReplenishmentRequest x : listA) {
+                    pq.add(x);
+                }
+                for (ReplenishmentRequest x : listB) {
+                    iq.add(x);
+                }
+
+                long t0 = System.nanoTime();
+                for (int idx : chosen) {
+                    ReplenishmentRequest x = listA.get(idx);
+                    pq.remove(x);
+                    x.setPriority(1);
+                    pq.add(x);
+                }
+                long t1 = System.nanoTime();
+                for (int idx : chosen) {
+                    ReplenishmentRequest x = listB.get(idx);
+                    x.setPriority(1);
+                    iq.update(x.getId());
+                }
+                long t2 = System.nanoTime();
+
+                if (r >= 0) {
+                    javaTimes[r] = (t1 - t0) / 1_000_000.0;
+                    indexedTimes[r] = (t2 - t1) / 1_000_000.0;
+                }
+            }
+            Arrays.sort(javaTimes);
+            Arrays.sort(indexedTimes);
+            System.out.printf("%8d %26.2f %14.2f%n", n, javaTimes[RUNS / 2], indexedTimes[RUNS / 2]);
         }
     }
 }
