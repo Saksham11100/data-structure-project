@@ -21,11 +21,14 @@ public class StrategyBenchmark {
         System.out.println();
         cancelBenchmark();
         reprioritiseBenchmark();
+        System.out.println();
+        reserveSensitivity();
     }
 
     private static AllocationStrategy[] strategies() {
         return new AllocationStrategy[]{
-                new GreedyPriorityStrategy(), new ProportionalStrategy(), new WeightedScoreStrategy()};
+                new GreedyPriorityStrategy(), new ProportionalStrategy(), new WeightedScoreStrategy(),
+                new ReservedStockStrategy()};
     }
 
     private static ArrayList<ReplenishmentRequest> makeRequests(int n, long seed) {
@@ -81,7 +84,7 @@ public class StrategyBenchmark {
 
     private static void timingBenchmark() {
         System.out.println("ALLOCATION TIME (ms to split stock between n requests, median of " + RUNS + " runs)");
-        System.out.printf("%8s %12s %14s %12s%n", "requests", "greedy", "proportional", "weighted");
+        System.out.printf("%8s %12s %14s %12s %12s%n", "requests", "greedy", "proportional", "weighted", "reserved");
         for (int n : SIZES) {
             ArrayList<ReplenishmentRequest> reqs = makeRequests(n, 42);
             int available = (int) (0.6 * totalWanted(reqs));
@@ -91,7 +94,7 @@ public class StrategyBenchmark {
                 AllocationStrategy s = all[i];
                 ms[i] = median(() -> { for (int k = 0; k < 20; k++) { sink = s.allocate(reqs, available); } }) / 20;
             }
-            System.out.printf("%8d %12.2f %14.2f %12.2f%n", n, ms[0], ms[1], ms[2]);
+            System.out.printf("%8d %12.2f %14.2f %12.2f %12.2f%n", n, ms[0], ms[1], ms[2], ms[3]);
         }
     }
 
@@ -225,6 +228,40 @@ public class StrategyBenchmark {
             Arrays.sort(javaTimes);
             Arrays.sort(indexedTimes);
             System.out.printf("%8d %26.2f %14.2f%n", n, javaTimes[RUNS / 2], indexedTimes[RUNS / 2]);
+        }
+    }
+
+    private static void reserveSensitivity() {
+        System.out.println("RESERVE SENSITIVITY (share of stock reserved for priority-1 requests)");
+        double[] shares = {0.0, 0.2, 0.4, 0.6, 0.8, 1.0};
+
+        System.out.println();
+        System.out.println("Five stores, 750 units wanted, centre holds 250");
+        System.out.printf("%8s %5s %5s %5s %5s %5s %9s %8s%n",
+                "reserve", "S1", "S2", "S3", "S4", "S5", "S1 fill", "Jain");
+        for (double share : shares) {
+            ReservedStockStrategy s = new ReservedStockStrategy(share, new HashMap<>());
+            ArrayList<ReplenishmentRequest> reqs = fiveStores();
+            int[] a = s.allocate(reqs, 250);
+            System.out.printf("%7.0f%% %5d %5d %5d %5d %5d %8.0f%% %8.3f%n", share * 100,
+                    a[0], a[1], a[2], a[3], a[4],
+                    100.0 * a[0] / reqs.get(0).getQuantityRemaining(),
+                    StrategyEvaluator.jainIndex(reqs, a));
+        }
+
+        System.out.println();
+        System.out.println("1000 random requests, centre holds 30% of demand");
+        System.out.printf("%8s %12s %10s %12s %8s%n", "reserve", "urgent fill", "fully met", "lowest fill", "Jain");
+        ArrayList<ReplenishmentRequest> reqs = makeRequests(1000, 42);
+        int available = (int) (0.3 * totalWanted(reqs));
+        for (double share : shares) {
+            ReservedStockStrategy s = new ReservedStockStrategy(share, new HashMap<>());
+            int[] a = s.allocate(reqs, available);
+            System.out.printf("%7.0f%% %11.0f%% %10d %11.0f%% %8.3f%n", share * 100,
+                    100 * StrategyEvaluator.urgentFill(reqs, a),
+                    StrategyEvaluator.fullyMet(reqs, a),
+                    100 * StrategyEvaluator.lowestFill(reqs, a),
+                    StrategyEvaluator.jainIndex(reqs, a));
         }
     }
 }

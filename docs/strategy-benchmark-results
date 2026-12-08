@@ -27,21 +27,21 @@ Sections
    that term contributed nothing.
 4. Cancelling: 10% of queued requests removed at random, comparing the
    built-in PriorityQueue (O(n) remove) with the indexed heap.
-
 5. Re-prioritising: 10% of queued requests get a new priority; PriorityQueue
  (remove, change, add) against the indexed heap's update.
+6. Reserve sensitivity: share of stock reserved for priority-1 requests, from 0% to 100%.
 
 Results
 ALLOCATION TIME (ms to split stock between n requests, median of 11 runs)
-requests       greedy   proportional     weighted
-     100         0.11           0.09         0.35
-     200         0.22           0.07         0.13
-     500         0.29           0.23         0.33
-    1000         0.50           0.24         0.48
-    2000         0.65           0.70         0.88
-    5000         1.67           1.43         1.50
-   10000         3.35           3.80         3.33
-   20000         8.83           8.90         6.63
+requests       greedy   proportional     weighted     reserved
+     100         0.07           0.05         0.33         0.44
+     200         0.08           0.08         0.16         0.25
+     500         0.14           0.21         0.26         0.51
+    1000         0.29           0.31         0.39         0.61
+    2000         0.66           0.55         0.54         0.92
+    5000         1.53           1.44         1.41         2.31
+   10000         3.38           3.42         3.22         5.13
+   20000         8.91           9.39         6.83        11.02
 
 FAIRNESS (1000 requests; centre stock as a share of total demand)
 
@@ -50,18 +50,21 @@ Strategy                 used  urgent fill  fully met  lowest fill     Jain
 Greedy by priority      30989          91%        303           0%    0.304
 Proportional share      30989          31%          7          20%    0.960
 Weighted score          30989          39%          9           8%    0.898
+Reserved for urgent     30989          65%         19           0%    0.587
 
 Centre holds 61978 units (60% of demand)
 Strategy                 used  urgent fill  fully met  lowest fill     Jain
 Greedy by priority      61978         100%        594           0%    0.595
 Proportional share      61978          61%         14          50%    0.993
 Weighted score          61978          76%         30          23%    0.936
+Reserved for urgent     61978         100%        340          15%    0.800
 
 Centre holds 92967 units (90% of demand)
 Strategy                 used  urgent fill  fully met  lowest fill     Jain
 Greedy by priority      92967         100%        908           0%    0.909
 Proportional share      92967          91%         52          80%    0.999
 Weighted score          92967         100%        705          35%    0.961
+Reserved for urgent     92967         100%        631          38%    0.970
 
 WEIGHT SENSITIVITY (five stores, 750 units wanted; other weights keep their ratios)
 
@@ -85,26 +88,46 @@ Centre holds 250 units
 
 CANCELLING 10% OF QUEUED REQUESTS (ms, median of 11 runs)
 requests    PriorityQueue   indexed heap
-    1000             0.28           0.10
+    1000             0.24           0.07
 
-    2000             0.07           0.11
+    2000             0.07           0.10
 
-    4000             0.22           0.25
+    4000             0.22           0.24
 
-    8000             0.70           0.28
+    8000             0.65           0.32
 
-   16000             2.49           0.92
+   16000             2.51           0.94
 
-   32000            12.57           2.91
+   32000            12.41           1.82
 
 RE-PRIORITISING 10% OF QUEUED REQUESTS (ms, median of 11 runs)
 requests   PriorityQueue remove+add indexed update
-    1000                       0.05           0.04
-    2000                       0.12           0.10
-    4000                       0.24           0.17
-    8000                       0.98           0.52
-   16000                       3.91           1.36
-   32000                      13.74           2.44
+    1000                       0.04           0.04
+    2000                       0.12           0.09
+    4000                       0.25           0.15
+    8000                       0.91           0.36
+   16000                       3.92           1.20
+   32000                      15.71           3.03
+
+RESERVE SENSITIVITY (share of stock reserved for priority-1 requests)
+
+Five stores, 750 units wanted, centre holds 250
+ reserve    S1    S2    S3    S4    S5   S1 fill     Jain
+      0%   102    53    48    30    17       51%    0.868
+     20%   119    47    42    27    15       60%    0.787
+     40%   139    39    36    23    13       70%    0.674
+     60%   166    30    27    17    10       83%    0.517
+     80%   200    19    16    10     5      100%    0.352
+    100%   200    19    16    10     5      100%    0.352
+
+1000 random requests, centre holds 30% of demand
+ reserve  urgent fill  fully met  lowest fill     Jain
+      0%          39%          9           8%    0.898
+     20%          46%         11           8%    0.828
+     40%          54%         13           5%    0.723
+     60%          65%         19           0%    0.587
+     80%          77%         36           0%    0.445
+    100%          91%        123           0%    0.331
 
 Observations
 Every strategy allocated exactly the stock available ("used" equals the
@@ -144,6 +167,23 @@ Every strategy allocated exactly the stock available ("used" equals the
 - Cancelling at 32,000 requests across three separate runs: PriorityQueue
   9.06, 9.84 and 12.57 ms; indexed heap 1.77, 2.41 and 2.91 ms (4.1x to
   5.1x faster). Timings vary by roughly 30% between runs.
+- Reserved-for-urgent strategy (default reserve 60%): about 1.6x slower
+  than weighted (11.0 ms against 6.8 ms at 20,000 requests), still
+  roughly 2.2x per doubling of n.
+- At 60% stock it matches greedy's 100% urgent fill with a higher lowest
+  fill (15% against 0%) and Jain 0.800 against 0.595, but completes fewer
+  requests (340 against 594).
+- At 30% stock urgent fill is 65% (greedy 91%, weighted 39%) and the lowest
+  fill is 0%. The maximum possible urgent fill there is about 91%.
+- Reserve sweep (1000 requests, 30% stock): urgent fill rises 39% to 91%
+  and Jain falls 0.898 to 0.331 as the reserve goes from 0% to 100%. The
+  lowest fill reaches 0% at a 60% reserve.
+- At a 0% reserve the strategy reproduces the weighted score results
+  exactly. In the five-store example, 80% and 100% give identical results
+  because the urgent demand (200 units) is already covered.
+- Cancelling at 32,000 requests across four runs: indexed heap 4.1x to
+  6.8x faster. Re-prioritising 10% of requests: 5.2x faster at 32,000.
+
 
 Limitations
 - One product and one centre, with uniform random requests.
