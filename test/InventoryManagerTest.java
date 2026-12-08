@@ -274,4 +274,62 @@ public class InventoryManagerTest {
         assertEquals(1, r.getPriority());
         assertEquals(0, im.escalateForDemandSpikes(da, 1.5));
     }
+
+    private Store addRichmond() {
+        Store richmond = new Store("S3", "Richmond Store");
+        richmond.addStock("P001", 40);
+        richmond.setMinLevel("P001", 20);
+        im.addStore(richmond);
+        return richmond;
+    }
+
+    private DemandAnalyser fastSellingRichmond(LocalDate today) {
+        DemandAnalyser da = new DemandAnalyser();
+        for (int d = 0; d < 4; d++) {
+            da.recordSale(new SaleRecord("S3", "P001", 20, today.minusDays(d)));
+            da.recordSale(new SaleRecord("S1", "P001", 5, today.minusDays(d)));
+        }
+        return da;
+    }
+
+    @Test
+    void emergingShortageIsFoundBeforeStockFallsBelowMinimum() {
+        addRichmond();
+        LocalDate today = LocalDate.now();
+
+        ArrayList<ShortageWarning> warnings = im.findEmergingShortages(fastSellingRichmond(today), today, 4, 3);
+
+        assertEquals(1, warnings.size());
+        assertEquals("Richmond Store", warnings.get(0).getStore().getName());
+        assertEquals(2.0, warnings.get(0).getDaysOfCover(), 0.0001);
+        assertNull(im.checkAndRequest("S3", "P001", 40, deadline));
+    }
+
+    @Test
+    void earlyRequestsAreRaisedOnceForEmergingShortages() {
+        addRichmond();
+        LocalDate today = LocalDate.now();
+        DemandAnalyser da = fastSellingRichmond(today);
+
+        ArrayList<ReplenishmentRequest> raised =
+                im.raiseEarlyRequests(im.findEmergingShortages(da, today, 4, 3), 7, today);
+
+        assertEquals(1, raised.size());
+        assertEquals(100, raised.get(0).getQuantityRequired());
+        assertEquals(3, raised.get(0).getPriority());
+        assertEquals(today.plusDays(2), raised.get(0).getDeadline());
+        assertEquals(1, im.getRequestManager().size());
+        assertEquals(0, im.findEmergingShortages(da, today, 4, 3).size());
+    }
+
+    @Test
+    void salesOutsideTheWindowAreIgnored() {
+        addRichmond();
+        LocalDate today = LocalDate.now();
+        DemandAnalyser da = new DemandAnalyser();
+        da.recordSale(new SaleRecord("S3", "P001", 500, today.minusDays(10)));
+        da.recordSale(new SaleRecord("S3", "P001", 4, today));
+
+        assertEquals(0, im.findEmergingShortages(da, today, 4, 3).size());
+    }
 }

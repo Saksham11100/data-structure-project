@@ -392,4 +392,55 @@ public class InventoryManager {
         }
         return changed;
     }
+
+    public ArrayList<ShortageWarning> findEmergingShortages(DemandAnalyser analyser,
+                                                            java.time.LocalDate today, int windowDays, int coverDays) {
+        HashMap<String, HashMap<String, Integer>> recent = analyser.recentUnits(today, windowDays);
+
+        java.util.HashSet<String> open = new java.util.HashSet<>();
+        for (ReplenishmentRequest r : requestManager.getAll()) {
+            open.add(r.getStore().getId() + "|" + r.getProductCode());
+        }
+        for (ReplenishmentRequest r : unfulfilled) {
+            open.add(r.getStore().getId() + "|" + r.getProductCode());
+        }
+
+        ArrayList<ShortageWarning> warnings = new ArrayList<>();
+        for (Store s : stores.values()) {
+            HashMap<String, Integer> perProduct = recent.get(s.getId());
+            if (perProduct == null) {
+                continue;
+            }
+            for (java.util.Map.Entry<String, Integer> e : perProduct.entrySet()) {
+                String code = e.getKey();
+                double daily = (double) e.getValue() / windowDays;
+                int stock = s.getStock(code);
+                double cover = stock / daily;
+                if (!s.isBelowMinimum(code) && cover < coverDays
+                        && !open.contains(s.getId() + "|" + code)) {
+                    warnings.add(new ShortageWarning(s, code, stock, daily, cover));
+                }
+            }
+        }
+        return SortUtil.mergeSort(warnings, Comparator.comparingDouble(ShortageWarning::getDaysOfCover));
+    }
+
+    public ArrayList<ReplenishmentRequest> raiseEarlyRequests(ArrayList<ShortageWarning> warnings,
+                                                              int targetDays, java.time.LocalDate today) {
+        ArrayList<ReplenishmentRequest> raised = new ArrayList<>();
+        for (ShortageWarning w : warnings) {
+            int wanted = (int) Math.ceil(w.getDailyDemand() * targetDays);
+            int quantity = wanted - w.getStock();
+            if (quantity <= 0) {
+                continue;
+            }
+            int priority = w.getDaysOfCover() < 1 ? 1 : (w.getDaysOfCover() < 2 ? 2 : 3);
+            int days = Math.max(1, (int) Math.floor(w.getDaysOfCover()));
+            ReplenishmentRequest r = new ReplenishmentRequest(w.getStore(), w.getProductCode(),
+                    quantity, w.getStock(), priority, wanted, today.plusDays(days));
+            requestManager.addRequest(r);
+            raised.add(r);
+        }
+        return raised;
+    }
 }
