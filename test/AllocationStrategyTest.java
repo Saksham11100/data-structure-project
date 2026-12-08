@@ -3,6 +3,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -119,5 +120,48 @@ public class AllocationStrategyTest {
         assertEquals(150, results.get(0).getQuantityAllocated());
         assertEquals("several centres", results.get(0).getCentreName());
         assertEquals(50, a.getStock("P001") + b.getStock("P001"));
+    }
+
+    @Test
+    void reservedStrategyProtectsUrgentRequestsButStillSharesTheRest() {
+        int[] amounts = new ReservedStockStrategy().allocate(requests, 250);
+        assertTrue(amounts[0] >= 150);
+        assertTrue(amounts[3] > 0);
+        assertTrue(amounts[4] > 0);
+        assertEquals(250, StrategyEvaluator.total(amounts));
+    }
+
+    @Test
+    void reservedStrategyWithNoReserveMatchesWeightedScore() {
+        assertArrayEquals(new WeightedScoreStrategy().allocate(requests, 250),
+                new ReservedStockStrategy(0.0, new HashMap<>()).allocate(requests, 250));
+    }
+
+    @Test
+    void unusedReserveGoesBackToTheOtherRequests() {
+        ArrayList<ReplenishmentRequest> noUrgent = new ArrayList<>(requests.subList(1, 5));
+        int[] amounts = new ReservedStockStrategy().allocate(noUrgent, 300);
+        assertEquals(300, StrategyEvaluator.total(amounts));
+    }
+
+    @Test
+    void reservedStrategyFillsEveryoneWhenThereIsEnoughStock() {
+        assertArrayEquals(new int[]{200, 150, 150, 150, 100},
+                new ReservedStockStrategy().allocate(requests, 1000));
+    }
+
+    @Test
+    void reservedStrategyNeverExceedsStockOrRequests() {
+        ReservedStockStrategy s = new ReservedStockStrategy();
+        for (int available : new int[]{0, 1, 100, 300, 750, 2000}) {
+            int[] amounts = s.allocate(requests, available);
+            int total = 0;
+            for (int i = 0; i < amounts.length; i++) {
+                assertTrue(amounts[i] >= 0);
+                assertTrue(amounts[i] <= requests.get(i).getQuantityRemaining());
+                total += amounts[i];
+            }
+            assertTrue(total <= available);
+        }
     }
 }
