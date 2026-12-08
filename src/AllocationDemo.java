@@ -10,7 +10,8 @@ public class AllocationDemo {
 
     public static void main(String[] args) {
         AllocationStrategy[] strategies = {
-                new GreedyPriorityStrategy(), new ProportionalStrategy(), new WeightedScoreStrategy()};
+                new GreedyPriorityStrategy(), new ProportionalStrategy(), new WeightedScoreStrategy(),
+                new ReservedStockStrategy()};
         for (int centreStock : new int[]{500, 250}) {
             System.out.println("Centre holds " + centreStock + " units, stores want 750");
             System.out.printf("%-20s%5s%5s%5s%5s%5s%n", "Strategy", "S1", "S2", "S3", "S4", "S5");
