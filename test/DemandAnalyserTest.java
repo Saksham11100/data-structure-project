@@ -3,6 +3,7 @@ import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.HashMap;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -63,5 +64,13 @@ public class DemandAnalyserTest {
     @Test
     void spikeNeedsAtLeastTwoDaysOfHistory() {
         assertFalse(da.hasDemandSpike("P002", 1.5));
+    }
+
+    @Test
+    void recentUnitsOnlyCountsTheWindow() {
+        HashMap<String, HashMap<String, Integer>> recent = da.recentUnits(d3, 2);
+        assertEquals(23, (int) recent.get("S1").get("P001"));
+        assertEquals(82, (int) recent.get("S2").get("P001"));
+        assertNull(recent.get("S1").get("P002"));
     }
 }

@@ -101,4 +101,17 @@ public class DemandAnalyser {
         double earlierAverage = (double) earlierTotal / (perDay.size() - 1);
         return latest > factor * earlierAverage;
     }
+
+    public HashMap<String, HashMap<String, Integer>> recentUnits(LocalDate today, int windowDays) {
+        LocalDate first = today.minusDays(windowDays - 1);
+        HashMap<String, HashMap<String, Integer>> result = new HashMap<>();
+        for (SaleRecord s : sales) {
+            if (s.getDate().isBefore(first) || s.getDate().isAfter(today)) {
+                continue;
+            }
+            result.computeIfAbsent(s.getStoreId(), k -> new HashMap<>())
+                    .merge(s.getProductCode(), s.getQuantity(), Integer::sum);
+        }
+        return result;
+    }
 }
