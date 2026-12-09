@@ -9,24 +9,50 @@ public class InventoryManager {
     private RequestManager requestManager = new RequestManager();
     private ArrayList<ReplenishmentRequest> unfulfilled = new ArrayList<>();
 
-    public void addProduct(Product p) {
+    public boolean addProduct(Product p) {
+        if (products.containsKey(p.getCode())) {
+            return false;
+        }
         products.put(p.getCode(), p);
+        return true;
     }
 
-    public void removeProduct(String code) {
-        products.remove(code);
+    public boolean removeProduct(String code) {
+        if (!products.containsKey(code)) {
+            return false;
+        }
+        discontinueProduct(code);
+        return true;
     }
 
-    public void addStore(Store s) {
+    public boolean addStore(Store s) {
+        if (stores.containsKey(s.getId())) {
+            return false;
+        }
         stores.put(s.getId(), s);
+        return true;
     }
 
-    public void removeStore(String id) {
-        stores.remove(id);
+    public boolean removeStore(String id) {
+        Store s = stores.remove(id);
+        if (s == null) {
+            return false;
+        }
+        for (ReplenishmentRequest r : requestManager.getAll()) {
+            if (r.getStore().getId().equals(id)) {
+                requestManager.cancel(r.getId());
+            }
+        }
+        unfulfilled.removeIf(r -> r.getStore().getId().equals(id));
+        return true;
     }
 
-    public void addCentre(DistributionCentre dc) {
+    public boolean addCentre(DistributionCentre dc) {
+        if (centres.containsKey(dc.getId())) {
+            return false;
+        }
         centres.put(dc.getId(), dc);
+        return true;
     }
 
     public Product findProduct(String code) {
@@ -314,6 +340,12 @@ public class InventoryManager {
                 cancelled++;
             }
         }
+        for (Store s : stores.values()) {
+            s.clearProduct(productCode);
+        }
+        for (DistributionCentre dc : centres.values()) {
+            dc.clearProduct(productCode);
+        }
         return cancelled;
     }
 
@@ -443,4 +475,39 @@ public class InventoryManager {
         }
         return raised;
     }
+
+    public boolean isAvailable(String productCode) {
+        return products.containsKey(productCode) && getTotalCentreStock(productCode) > 0;
+    }
+
+    public boolean updateStock(String locationId, String productCode, int newLevel) {
+        if (newLevel < 0 || !products.containsKey(productCode)) {
+            return false;
+        }
+        StockLocation location = stores.get(locationId);
+        if (location == null) {
+            location = centres.get(locationId);
+        }
+        if (location == null) {
+            return false;
+        }
+        location.setStock(productCode, newLevel);
+        return true;
+    }
+
+    public ArrayList<Product> findProductsBelowCentreThreshold(int threshold) {
+        ArrayList<Product> result = new ArrayList<>();
+        for (Product p : products.values()) {
+            if (getTotalCentreStock(p.getCode()) < threshold) {
+                result.add(p);
+            }
+        }
+        return result;
+    }
+
+    public java.util.Collection<Product> getAllProducts() { return products.values(); }
+
+    public java.util.Collection<Store> getAllStores() { return stores.values(); }
+
+    public java.util.Collection<DistributionCentre> getAllCentres() { return centres.values(); }
 }

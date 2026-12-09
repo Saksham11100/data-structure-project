@@ -20,4 +20,10 @@ public class Store extends StockLocation {
     }
 
     public HashMap<String, Integer> getMinLevels() { return minLevels; }
+
+    @Override
+    public void clearProduct(String productCode) {
+        super.clearProduct(productCode);
+        minLevels.remove(productCode);
+    }
 }

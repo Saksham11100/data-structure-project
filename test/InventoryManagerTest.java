@@ -332,4 +332,90 @@ public class InventoryManagerTest {
 
         assertEquals(0, im.findEmergingShortages(da, today, 4, 3).size());
     }
+
+    @Test
+    void addingADuplicateProductCodeIsRejected() {
+        assertFalse(im.addProduct(new Product("P001", "Other milk", "Dairy", "Someone")));
+        assertEquals("Milk 2L", im.findProduct("P001").getName());
+        assertTrue(im.addProduct(new Product("P003", "Cheese", "Dairy", "FarmHome")));
+        assertEquals(2, im.findByCategory("Dairy").size());
+    }
+
+    @Test
+    void addingADuplicateStoreIdIsRejected() {
+        assertFalse(im.addStore(new Store("S1", "Impostor Store")));
+        assertEquals("Hounslow Store", im.getStore("S1").getName());
+        assertTrue(im.addStore(new Store("S9", "Ealing Store")));
+    }
+
+    @Test
+    void removingAProductClearsItsStockAndRequests() {
+        dc.addStock("P001", 100);
+        im.checkAndRequest("S2", "P001", 60, deadline);
+
+        assertTrue(im.removeProduct("P001"));
+
+        assertNull(im.findProduct("P001"));
+        assertEquals(0, im.getRequestManager().size());
+        assertEquals(0, dc.getStock("P001"));
+        assertEquals(0, hounslow.getStock("P001"));
+        assertEquals(0, hounslow.getMinLevel("P001"));
+        assertFalse(im.removeProduct("P001"));
+    }
+
+    @Test
+    void removingAStoreCancelsItsRequests() {
+        im.checkAndRequest("S1", "P001", 40, deadline);
+        im.checkAndRequest("S2", "P001", 60, deadline);
+        dc.addStock("P001", 20);
+        im.processNextRequest();
+        assertEquals(1, im.getUnfulfilled().size());
+
+        assertTrue(im.removeStore("S2"));
+
+        assertNull(im.getStore("S2"));
+        assertEquals(0, im.getUnfulfilled().size());
+        assertEquals(1, im.getRequestManager().size());
+        assertEquals("Hounslow Store", im.getRequestManager().peekNext().getStore().getName());
+        assertFalse(im.removeStore("S2"));
+    }
+
+    @Test
+    void removedStoreNoLongerReceivesStock() {
+        dc.addStock("P001", 500);
+        im.checkAndRequest("S1", "P001", 40, deadline);
+        im.checkAndRequest("S2", "P001", 60, deadline);
+        im.removeStore("S2");
+
+        im.processAllRequests();
+
+        assertEquals(0, kingston.getStock("P001"));
+        assertEquals(465, dc.getStock("P001"));
+    }
+
+    @Test
+    void availabilityDependsOnCentreStock() {
+        assertFalse(im.isAvailable("P001"));
+        dc.addStock("P001", 10);
+        assertTrue(im.isAvailable("P001"));
+        assertFalse(im.isAvailable("P999"));
+    }
+
+    @Test
+    void updateStockSetsLevelsAndRejectsBadInput() {
+        assertTrue(im.updateStock("S1", "P001", 50));
+        assertEquals(50, hounslow.getStock("P001"));
+        assertTrue(im.updateStock("DC1", "P001", 0));
+        assertFalse(im.updateStock("S1", "P001", -5));
+        assertFalse(im.updateStock("S1", "P999", 5));
+        assertFalse(im.updateStock("NOPE", "P001", 5));
+        assertEquals(50, hounslow.getStock("P001"));
+    }
+
+    @Test
+    void productsBelowCentreThresholdUseNetworkTotals() {
+        dc.addStock("P001", 100);
+        assertEquals(1, im.findProductsBelowCentreThreshold(50).size());
+        assertEquals(2, im.findProductsBelowCentreThreshold(101).size());
+    }
 }

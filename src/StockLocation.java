@@ -30,5 +30,17 @@ public abstract class StockLocation {
         return true;
     }
 
+    public void clearProduct(String productCode) {
+        stock.remove(productCode);
+    }
+
+    public void setStock(String productCode, int quantity) {
+        if (quantity <= 0) {
+            stock.remove(productCode);
+        } else {
+            stock.put(productCode, quantity);
+        }
+    }
+
     public HashMap<String, Integer> getAllStock() { return stock; }
 }
