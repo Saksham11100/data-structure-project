@@ -1,0 +1,110 @@
+Retail network simulation results
+
+Environment
+CPU: AMD Ryzen 7 6800H (8 cores, 16 threads, base 3.2 GHz)
+RAM: 15.2 GB
+OS: Windows
+JDK: Oracle OpenJDK 26.0.1
+IDE: IntelliJ IDEA
+Background programs closed, laptop plugged in.
+
+Method
+A network of stores, products and centres is simulated for 30 days.
+Each day: (1) customers buy; each store's demand for a product is its
+usual rate times a random factor between 0.5 and 1.5, and every tenth
+product triples in the last 5 days; sales reduce store stock and unmet
+demand is counted as lost; (2) stores below their minimum level raise a
+request; (3) optionally, the early-warning rule raises requests for
+stores that will run out within 3 days at the last 4 days' selling rate;
+(4) requests within a day of their deadline move up one priority level;
+(5) waiting requests are allocated product by product with the chosen
+strategy; (6) every 3 days the supplier delivers to the centres, covering
+a set share of average demand ("supply").
+Stores start with 4 days of stock and a minimum of 2 days. The centres
+start with 3 days of network demand.
+Demand uses a fixed random seed, so every strategy faces identical demand.
+Measures:
+  fill rate   = units sold / units wanted
+  lost days   = store-product-days on which some demand went unmet
+  fully met   = requests that received their full quantity
+Timings: one warm-up run, median of 3 runs. Heap is approximate (taken
+after a System.gc() hint).
+
+Results
+IMULATION: 50 stores, 50 products, 3 centres, 30 days, supply covers 70% of demand
+Strategy              early  fill rate   lost days   requests   fully met
+Greedy by priority      off      82.6%       16836      22393       88.9%
+Proportional share      off      82.5%       17687      19645       87.6%
+Weighted score          off      82.9%       18877      19714       87.4%
+Reserved for urgent     off      82.7%       18320      20022       87.8%
+Greedy by priority       on      82.2%       16250      18103       86.9%
+Proportional share       on      82.7%       16767      16174       84.8%
+Weighted score           on      82.8%       17125      15892       84.5%
+Reserved for urgent      on      82.2%       16627      16646       85.5%
+
+SUPPLY SWEEP (50 stores, 50 products, 3 centres, 30 days, early warning on)
+Fill rate (units sold / units wanted) and, in brackets, days with unmet demand
+ supply             greedy       proportional           weighted           reserved
+    50%      65.4% (27697)      66.0% (30719)      66.0% (32000)      66.0% (31691)
+    60%      73.9% (21678)      74.9% (23383)      74.8% (24280)      74.4% (24659)
+    70%      82.2% (16250)      82.7% (16767)      82.8% (17125)      82.2% (16627)
+    80%      89.7% (10286)      89.7% ( 9419)      89.4% ( 9832)      89.3% ( 9953)
+    90%      95.5% ( 3912)      95.5% ( 3786)      95.4% ( 3987)      95.3% ( 4054)
+   100%      98.4% (  823)      98.5% (  770)      98.5% (  830)      98.5% (  840)
+
+SEED STUDY (70% supply, early warning on, 10 seeds, 50 stores, 50 products, 30 days)
+Strategy                fill %  std dev   lost days   std dev  vs greedy (mean)  fewest lost
+Greedy by priority       82.16     0.13       16096        95                 0        10/10
+Proportional share       82.67     0.17       16528       189               432         0/10
+Weighted score           82.71     0.14       16877       283               781         0/10
+Reserved for urgent      82.09     0.13       16636       210               540         0/10
+
+SCALING (weighted score, early warning on, 50 products, 3 centres, 30 days, median of 3 runs)
+ stores     pairs  sales recs  requests   total ms  ms per day   heap MB   warn ms  alloc ms
+     25      1250       33902      7908         32         1.1       5.3         8        12
+     50      2500       67753     15892         74         2.5       6.8        20        22
+    100      5000      135674     31650        181         6.0       9.9        57        55
+    200     10000      273931     62713        409        13.6      17.1       101       108
+    400     20000      546189    125315       1072        35.7      30.7       206       260
+
+Observations
+- Supply matters far more than the allocation strategy. In the supply
+  sweep, fill rate rose from about 66% at 50% supply to 98.5% at 100%.
+  At any one supply level the four strategies were within 1.0 point of
+  each other (largest gap 1.0 at 60% supply: 73.9% against 74.9%).
+- Seed study (10 seeds, 70% supply, early warning on): greedy had the
+  fewest days with unmet demand on 10 of 10 seeds (mean 16,096; proportional
+  +432, reserved +540, weighted +781; greedy's standard deviation was 95).
+  Mean fill rates were 82.16% (greedy), 82.67% (proportional), 82.71%
+  (weighted) and 82.09% (reserved), with standard deviations of 0.13 to
+  0.17. No strategy was best on both measures. Fill rate differences
+  were not paired by seed, so they are suggestive only.
+- The reserved strategy was not the best on either measure at 70% supply.
+  The simulation measures units and days with unmet demand, not urgent
+  requests, which is what that strategy is designed to protect.
+- Early warning (seed 42, 70% supply): days with unmet demand fell by
+  3.5% to 9.3%, requests raised fell by 17% to 19%, the share of requests
+  fully met fell by 2 to 3 points, and fill rate stayed within 0.5 points
+  with no consistent direction.
+- Scaling: sales records and requests doubled exactly with the number
+  of stores. Time per day grew about 2.3 to 2.6 times per doubling of
+  stores (1.1 ms at 25 stores to 35.7 ms at 400). The early-warning and
+  allocation steps each grew about 1.8 to 2.9 times per doubling. Together
+  they were 43% of the total time at 400 stores; the rest was not timed
+  separately and grew about 3 times per doubling at the largest sizes.
+- Heap grew from 5.3 MB at 25 stores to 30.7 MB at 400, about 52 to 55
+  bytes per additional sales record (this includes everything else that
+  grows with the network).
+- Timings vary between runs: the 400-store case took 1,237 ms in one run
+  and 1,072 ms in another.
+
+Limitations
+- Demand does not depend on stock, so a store that sells out records no
+  sale and looks like low demand to the early-warning rule.
+- The early-warning rule scans all sales so far each day (O(days x sales)).
+- Centres are identical, deliveries follow a fixed schedule and there are
+  no lead times.
+- Demand is synthetic and uniform. The comparison and supply sweep use one
+  seed; only the seed study uses several.
+- The simulation does not measure urgent requests served.
+- Heap measurement is approximate and timings come from a single laptop.
