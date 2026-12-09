@@ -18,7 +18,11 @@ public class AllocationUtil {
             if (c != 0) {
                 return c;
             }
-            return x.getRequestedAt().compareTo(y.getRequestedAt());
+            c = x.getRequestedAt().compareTo(y.getRequestedAt());
+            if (c != 0) {
+                return c;
+            }
+            return Integer.compare(x.getId(), y.getId());
         });
     }
 

@@ -139,4 +139,18 @@ public class IndexedRequestQueueTest {
         }
         assertPollsInOrder(q, 300);
     }
+
+    @Test
+    void equalRequestsComeOutInCreationOrder() {
+        IndexedRequestQueue q = newQueue();
+        for (int i = 0; i < 200; i++) {
+            q.add(req(2, 5));
+        }
+        int previousId = -1;
+        while (!q.isEmpty()) {
+            int id = q.poll().getId();
+            assertTrue(id > previousId);
+            previousId = id;
+        }
+    }
 }

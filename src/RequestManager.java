@@ -5,7 +5,8 @@ public class RequestManager {
     public static final Comparator<ReplenishmentRequest> ORDER =
             Comparator.comparingInt(ReplenishmentRequest::getPriority)
                     .thenComparing(ReplenishmentRequest::getDeadline)
-                    .thenComparing(ReplenishmentRequest::getRequestedAt);
+                    .thenComparing(ReplenishmentRequest::getRequestedAt)
+                    .thenComparingInt(ReplenishmentRequest::getId);
 
     private final IndexedRequestQueue queue = new IndexedRequestQueue(ORDER);
 
