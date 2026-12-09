@@ -10,6 +10,8 @@ public class WeightedScoreStrategy implements AllocationStrategy {
     private final double wHistory;
     private final double wShortage;
     private final HashMap<String, Integer> historicalDemand;
+    private java.time.LocalDate today = java.time.LocalDate.now();
+
 
     public WeightedScoreStrategy() {
         this(new HashMap<>());
@@ -32,6 +34,9 @@ public class WeightedScoreStrategy implements AllocationStrategy {
     @Override
     public String getName() { return "Weighted score"; }
 
+    @Override
+    public void setToday(java.time.LocalDate today) { this.today = today; }
+
     public double[] scores(ArrayList<ReplenishmentRequest> requests) {
         int maxDemand = 0;
         int maxHistory = 0;
@@ -45,7 +50,7 @@ public class WeightedScoreStrategy implements AllocationStrategy {
             ReplenishmentRequest r = requests.get(i);
 
             double priorityPart = (4 - r.getPriority()) / 3.0;
-            long days = Math.max(0, ChronoUnit.DAYS.between(LocalDate.now(), r.getDeadline()));
+            long days = Math.max(0, ChronoUnit.DAYS.between(today, r.getDeadline()));
             double deadlinePart = 1.0 / (1 + days);
             double demandPart = maxDemand == 0 ? 0 : (double) r.getExpectedDemand() / maxDemand;
             int history = historicalDemand.getOrDefault(r.getStore().getId(), 0);

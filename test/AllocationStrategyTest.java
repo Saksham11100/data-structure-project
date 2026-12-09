@@ -164,4 +164,19 @@ public class AllocationStrategyTest {
             assertTrue(total <= available);
         }
     }
+
+    @Test
+    void weightedScoreUsesTheDateItIsGiven() {
+        ArrayList<ReplenishmentRequest> pair = new ArrayList<>();
+        pair.add(request("A", 100, 10, 2, 50, 1));
+        pair.add(request("B", 100, 10, 2, 50, 10));
+
+        WeightedScoreStrategy s = new WeightedScoreStrategy();
+        double[] now = s.scores(pair);
+        assertTrue(now[0] > now[1]);
+
+        s.setToday(LocalDate.now().plusDays(60));
+        double[] later = s.scores(pair);
+        assertEquals(later[0], later[1], 0.0001);
+    }
 }

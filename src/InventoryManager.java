@@ -369,7 +369,7 @@ public class InventoryManager {
 
     public int escalateByDeadline(java.time.LocalDate today, int daysAhead) {
         int changed = 0;
-        for (ReplenishmentRequest r : requestManager.getAll()) {     // getAll() is a copy
+        for (ReplenishmentRequest r : requestManager.getAll()) {
             long daysLeft = java.time.temporal.ChronoUnit.DAYS.between(today, r.getDeadline());
             if (daysLeft <= daysAhead && r.getPriority() > 1) {
                 requestManager.changePriority(r.getId(), r.getPriority() - 1);
@@ -380,7 +380,7 @@ public class InventoryManager {
     }
 
     public int escalateForDemandSpikes(DemandAnalyser analyser, double factor) {
-        HashMap<String, Boolean> spiking = new HashMap<>();          // one spike check per product
+        HashMap<String, Boolean> spiking = new HashMap<>();
         int changed = 0;
         for (ReplenishmentRequest r : requestManager.getAll()) {
             boolean spike = spiking.computeIfAbsent(r.getProductCode(),

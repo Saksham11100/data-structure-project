@@ -18,6 +18,9 @@ public class ReservedStockStrategy implements AllocationStrategy {
     public String getName() { return "Reserved for urgent"; }
 
     @Override
+    public void setToday(java.time.LocalDate today) { scorer.setToday(today); }
+
+    @Override
     public int[] allocate(ArrayList<ReplenishmentRequest> requests, int available) {
         int n = requests.size();
         double[] score = scorer.scores(requests);
