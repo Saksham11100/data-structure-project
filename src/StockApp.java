@@ -14,7 +14,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Random;
 
-public class StockApp extends JFrame {
+public class    StockApp extends JFrame {
     private static final String[] STRATEGY_NAMES = {
             "Greedy by priority", "Proportional share", "Weighted score", "Reserved for urgent"};
     private static final String[] REQUEST_COLUMNS = {
@@ -24,7 +24,7 @@ public class StockApp extends JFrame {
     private static final double SPIKE_FACTOR = 1.5;
     private static final Font MONO = new Font(Font.MONOSPACED, Font.PLAIN, 12);
 
-    private final InventoryManager im = new InventoryManager();
+    private InventoryManager im = new InventoryManager();
     private final DemandAnalyser demand = new DemandAnalyser();
 
     private final JTextArea logArea = new JTextArea(6, 80);
@@ -91,11 +91,39 @@ public class StockApp extends JFrame {
     private JMenuBar buildMenu() {
         JMenuBar bar = new JMenuBar();
         JMenu file = new JMenu("File");
+
         JMenuItem demo = new JMenuItem("Load demo data");
         demo.addActionListener(e -> loadDemoData());
+
+        JMenuItem save = new JMenuItem("Save data");
+        save.addActionListener(e -> {
+            try {
+                DataStore.save(im, java.nio.file.Paths.get("data"));
+                log("Saved data to the data folder.");
+            } catch (java.io.IOException ex) {
+                JOptionPane.showMessageDialog(this, "Could not save: " + ex.getMessage());
+            }
+        });
+
+        JMenuItem load = new JMenuItem("Load data");
+        load.addActionListener(e -> {
+            try {
+                im = DataStore.load(java.nio.file.Paths.get("data"));
+                refreshAll();
+                log("Loaded data from the data folder.");
+            } catch (java.io.IOException ex) {
+                JOptionPane.showMessageDialog(this, "Could not load: " + ex.getMessage());
+            }
+        });
+
         JMenuItem exit = new JMenuItem("Exit");
         exit.addActionListener(e -> System.exit(0));
+
         file.add(demo);
+        file.addSeparator();
+        file.add(save);
+        file.add(load);
+        file.addSeparator();
         file.add(exit);
         bar.add(file);
         return bar;
