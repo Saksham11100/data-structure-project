@@ -31,7 +31,7 @@ Timings: one warm-up run, median of 3 runs. Heap is approximate (taken
 after a System.gc() hint).
 
 Results
-IMULATION: 50 stores, 50 products, 3 centres, 30 days, supply covers 70% of demand
+SIMULATION: 50 stores, 50 products, 3 centres, 30 days, supply covers 70% of demand
 Strategy              early  fill rate   lost days   requests   fully met
 Greedy by priority      off      82.6%       16836      22393       88.9%
 Proportional share      off      82.5%       17687      19645       87.6%
