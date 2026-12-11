@@ -47,6 +47,13 @@ public class    StockApp extends JFrame {
     private final JTextField compareStock = new JTextField(8);
     private final JTextArea compareArea = new JTextArea();
 
+    private final BarChart stockChart = new BarChart();
+    private final BarChart strategyChart = new BarChart();
+    private final JTextField chartProduct = new JTextField("P001", 6);
+    private final JTextField chartStock = new JTextField(5);
+    private final JComboBox<String> chartMetric = new JComboBox<>(new String[]{
+            "Urgent fill %", "Lowest fill %", "Fully met requests", "Jain fairness x100"});
+
     private final JSpinner supplySpinner = new JSpinner(new SpinnerNumberModel(70, 50, 100, 5));
     private final JCheckBox earlyBox = new JCheckBox("Early warning on", true);
     private final DefaultTableModel simModel = tableModel(
@@ -73,6 +80,7 @@ public class    StockApp extends JFrame {
         tabs.addTab("Demand", buildDemandTab());
         tabs.addTab("Compare strategies", buildCompareTab());
         tabs.addTab("Simulation", buildSimulationTab());
+        tabs.addTab("Charts", buildChartsTab());
 
         logArea.setEditable(false);
         JScrollPane logScroll = new JScrollPane(logArea);
@@ -1026,5 +1034,92 @@ public class    StockApp extends JFrame {
             }
             return c;
         }
+    }
+
+    private JPanel buildChartsTab() {
+        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        top.add(button("Update stock chart", this::updateStockChart));
+        top.add(new JLabel("   Product code"));
+        top.add(chartProduct);
+        top.add(new JLabel("Assumed centre stock (blank = actual)"));
+        top.add(chartStock);
+        top.add(new JLabel("Measure"));
+        top.add(chartMetric);
+        top.add(button("Compare strategies", this::updateStrategyChart));
+
+        JPanel charts = new JPanel(new java.awt.GridLayout(1, 2, 10, 0));
+        charts.add(stockChart);
+        charts.add(strategyChart);
+
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.add(top, BorderLayout.NORTH);
+        panel.add(charts, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void updateStockChart() {
+        ArrayList<String> labels = new ArrayList<>();
+        ArrayList<Double> values = new ArrayList<>();
+        for (Store s : im.getAllStores()) {
+            int units = 0;
+            for (int q : s.getAllStock().values()) {
+                units += q;
+            }
+            labels.add(s.getName());
+            values.add((double) units);
+        }
+        stockChart.setData("Units in stock per store", "units", labels, values, 0);
+    }
+
+    private void updateStrategyChart() {
+        String code = chartProduct.getText().trim().toUpperCase();
+        ArrayList<ReplenishmentRequest> requests = new ArrayList<>();
+        for (ReplenishmentRequest r : SortUtil.mergeSort(im.getRequestManager().getAll(), RequestManager.ORDER)) {
+            if (r.getProductCode().equals(code)) {
+                requests.add(r);
+            }
+        }
+        if (requests.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "There are no pending requests for " + code + ".");
+            return;
+        }
+        int available;
+        String assumed = chartStock.getText().trim();
+        if (assumed.isEmpty()) {
+            available = im.getTotalCentreStock(code);
+        } else {
+            try {
+                available = Integer.parseInt(assumed);
+                if (available < 0) {
+                    throw new NumberFormatException();
+                }
+            } catch (NumberFormatException ex) {
+                JOptionPane.showMessageDialog(this, "Assumed stock must be a whole number, 0 or more.");
+                return;
+            }
+        }
+        String metric = (String) chartMetric.getSelectedItem();
+
+        ArrayList<String> labels = new ArrayList<>();
+        ArrayList<Double> values = new ArrayList<>();
+        for (String name : STRATEGY_NAMES) {
+            int[] amounts = makeStrategy(name).allocate(requests, available);
+            double value;
+            if (metric.startsWith("Urgent")) {
+                value = 100 * StrategyEvaluator.urgentFill(requests, amounts);
+            } else if (metric.startsWith("Lowest")) {
+                value = 100 * StrategyEvaluator.lowestFill(requests, amounts);
+            } else if (metric.startsWith("Fully")) {
+                value = StrategyEvaluator.fullyMet(requests, amounts);
+            } else {
+                value = 100 * StrategyEvaluator.jainIndex(requests, amounts);
+            }
+            labels.add(name);
+            values.add(value);
+        }
+        boolean percent = !metric.startsWith("Fully");
+        strategyChart.setData(metric + " for " + code + " (" + available + " units available)",
+                percent ? "%" : "requests", labels, values,
+                percent ? 100 : Math.max(5, requests.size()));
     }
 }
